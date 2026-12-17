@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PORT="${1:-5176}"
+URL="http://127.0.0.1:${PORT}"
+
+cd "$DIR"
+
+if [[ ! -d node_modules ]]; then
+  echo "Installing dependencies..."
+  npm install
+fi
+
+if [[ ! -d dist ]] || [[ -n "$(find src index.html package.json vite.config.ts -newer dist/index.html 2>/dev/null)" ]]; then
+  echo "Building Nord Grand Explorer..."
+  npm run build
+fi
+
+echo "Starting Nord Grand Explorer at ${URL} (Ctrl+C to stop)"
+
+# Open a Chromium-based browser (recommended for Web MIDI) if available
+(
+  sleep 0.7
+  for browser in google-chrome chromium chromium-browser microsoft-edge brave-browser; do
+    if command -v "$browser" >/dev/null 2>&1; then
+      "$browser" "$URL" >/dev/null 2>&1 &
+      exit 0
+    fi
+  done
+) &
+
+exec npx vite preview --host 127.0.0.1 --port "$PORT" --strictPort
